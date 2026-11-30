@@ -11,7 +11,7 @@ set /p status_reg=<temp_status.txt
 echo    HTTP Status: %status_reg% (Expected: 200)
 
 echo.
-echo 2. Kiểm tra Auth & User Service (:8081)...
+echo 2. Kiểm tra Auth ^& User Service (:8081)...
 curl -s -o nul -w "%%{http_code}" http://localhost:8081/actuator/health > temp_status.txt
 set /p status_auth=<temp_status.txt
 echo    HTTP Status: %status_auth% (Expected: 200)

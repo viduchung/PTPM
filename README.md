@@ -271,7 +271,6 @@ PitchOS/
     │   ├── PHAN_5_LINH.md         #   Phần 5: Container hóa & Docker Compose (2.0đ)
     │   ├── PHAN_6_HUNG.md         #   Phần 6: Vận hành, Giám sát & Phân tích sự cố (1.5đ)
     │   └── PHAN_7_HUNG.md         #   Phần 7: Tự chấm điểm 10/10 & Hướng mở rộng
-    └── tx1/                       # Lưu trữ tài liệu Bài kiểm tra số 1
 ```
 
 ---

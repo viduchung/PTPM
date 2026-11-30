@@ -24,8 +24,6 @@ Thư mục này chứa đúng 3 file SQL chuẩn hóa phục vụ tự động n
 | **`pitch-init.sql`** | `pitchos_pitch_db` | `pitches` | Nạp danh mục 4 sân bóng mẫu (Sân 5, Sân 7, Sân 10 và 1 sân đang bảo trì để test lỗi 502/400). |
 | **`booking-init.sql`** | `pitchos_booking_db` | `bookings` | Tạo bảng đặt sân kèm chỉ mục `idx_booking_pitch_time` tối ưu truy vấn chống trùng lịch, nạp 1 đơn đặt mẫu. |
 
-*(Lưu ý: Các file SQL cũ từ đợt kiểm tra TX1 đã được lưu trữ an toàn trong thư mục `docs/tx1/database/`).*
-
 ---
 
 ## 🚀 3. HƯỚNG DẪN KIỂM TRA DỮ LIỆU TRÊN DOCKER
