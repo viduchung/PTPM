@@ -25,10 +25,20 @@ CREATE TABLE bookings (
     total_price DECIMAL(12, 2) NOT NULL, -- Tổng tiền thuê = số giờ * giá sân
     
     status ENUM('cho_duyet', 'da_duyet', 'tu_choi') NOT NULL DEFAULT 'cho_duyet',
+
+    -- TH9-10 (Kich ban 5 - Idempotency / MT4):
+    -- Khoa chong trung yeu cau dat san khi client gui lap (retry/double-submit).
+    -- Cho phep NULL voi client cu khong gui header Idempotency-Key; trong MySQL,
+    -- UNIQUE KEY cho phep nhieu gia tri NULL nhung chan tuyet doi 2 don trung cung 1 khoa.
+    idempotency_key VARCHAR(100) NULL,
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-    -- Đánh index logic để tối ưu hóa truy vấn kiểm tra trùng lịch:
-    INDEX idx_booking_pitch_time (pitch_id, start_time, end_time, status)
+    -- Danh index logic de toi uu hoa truy van kiem tra trung lich:
+    INDEX idx_booking_pitch_time (pitch_id, start_time, end_time, status),
+
+    -- Rang buoc duy nhat tang CSDL chong race condition khi 2 request lap den dong thoi:
+    UNIQUE KEY uq_booking_idempotency_key (idempotency_key)
 );
 
 -- Nạp sẵn 1 đơn đặt mẫu để phục vụ kiểm thử
