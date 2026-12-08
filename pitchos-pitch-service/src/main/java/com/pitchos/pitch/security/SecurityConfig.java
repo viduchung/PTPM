@@ -38,13 +38,15 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.disable())) // Cho phép H2-console
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // 1. Cho phép truy cập công khai endpoint kiểm tra instance và actuator health/info (KT2)
+                        // 1. Cho phép truy cập công khai endpoint kiểm tra instance và Actuator probes/metrics (TH9-10)
                         .requestMatchers(
                                 "/api/v1/instance-info",
                                 "/api/v1/pitches/instance-info",
                                 "/actuator/health",
+                                "/actuator/health/**",
                                 "/actuator/info",
-                                "/actuator/**"
+                                "/actuator/metrics",
+                                "/actuator/metrics/**"
                         ).permitAll()
 
                         // 2. Cho phép truy cập công khai xem danh sách và chi tiết sân bóng
