@@ -81,14 +81,21 @@ public class AuthService {
         log.info("Yêu cầu đăng nhập của tài khoản: {}", request.getUsername());
 
         User user = userRepository.findByUsername(request.getUsername().trim())
-                .orElseThrow(() -> new UnauthorizedException("Tên đăng nhập hoặc mật khẩu không đúng"));
+                .orElseThrow(() -> {
+                    // Chỉ ghi lý do an toàn, KHÔNG ghi mật khẩu người dùng nhập vào.
+                    log.warn("Đăng nhập thất bại: username={} reason=invalid_credentials",
+                            request.getUsername());
+                    return new UnauthorizedException("Tên đăng nhập hoặc mật khẩu không đúng");
+                });
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            log.warn("Đăng nhập thất bại: sai mật khẩu cho tài khoản '{}'", user.getUsername());
+            log.warn("Đăng nhập thất bại: username={} reason=invalid_credentials", user.getUsername());
             throw new UnauthorizedException("Tên đăng nhập hoặc mật khẩu không đúng");
         }
 
         String accessToken = jwtTokenProvider.generateToken(user);
+        // Sự kiện nghiệp vụ an toàn: chỉ username + role, KHÔNG in token JWT hay mật khẩu.
+        log.info("Đăng nhập thành công: username={} role={}", user.getUsername(), user.getRole());
 
         return LoginResponse.builder()
                 .accessToken(accessToken)
