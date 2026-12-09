@@ -1,6 +1,7 @@
 package com.pitchos.booking;
 
 import com.pitchos.booking.client.PitchClient;
+import com.pitchos.booking.client.PitchGateway;
 import com.pitchos.booking.dto.PitchResponseDTO;
 import com.pitchos.booking.exception.ResourceNotFoundException;
 import com.pitchos.booking.repository.BookingRepository;
@@ -8,6 +9,7 @@ import com.pitchos.booking.support.TestTokens;
 import feign.Request;
 import feign.RequestTemplate;
 import feign.RetryableException;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -61,6 +63,9 @@ class IntegrationErrorHandlingTest {
     @Autowired
     private BookingRepository bookingRepository;
 
+    @Autowired
+    private CircuitBreakerRegistry circuitBreakerRegistry;
+
     @MockBean
     private PitchClient pitchClient;
 
@@ -71,6 +76,9 @@ class IntegrationErrorHandlingTest {
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         bookingRepository.deleteAll();
+        // TH9-10: cac test dung chung 1 Spring context; dua Circuit Breaker ve CLOSED
+        // de loi gia lap cua test truoc khong lam mach mo o test sau
+        circuitBreakerRegistry.circuitBreaker(PitchGateway.CIRCUIT_BREAKER_NAME).reset();
         customerToken = TestTokens.bearer(CUSTOMER_ID, "user");
     }
 

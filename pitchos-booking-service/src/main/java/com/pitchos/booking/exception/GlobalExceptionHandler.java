@@ -3,7 +3,9 @@ package com.pitchos.booking.exception;
 import com.pitchos.booking.dto.ErrorResponse;
 import feign.FeignException;
 import feign.RetryableException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -49,6 +51,33 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadGateway(BadGatewayException ex) {
         log.error("Dữ liệu nhận từ Pitch Service không hợp lệ: {}", ex.getMessage());
         return build(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
+    /**
+     * TH9-10 (NV4) - Circuit Breaker "pitchService" đang OPEN: Booking từ chối ngay, không gọi Provider
+     * (không chờ timeout, không dồn thêm tải lên Pitch đang lỗi). Vẫn là 503, không có fallback giá giả.
+     */
+    @ExceptionHandler(CallNotPermittedException.class)
+    public ResponseEntity<ErrorResponse> handleCircuitOpen(CallNotPermittedException ex) {
+        log.warn("Circuit Breaker đang mở, từ chối gọi Pitch Service: {}", ex.getMessage());
+        return build(HttpStatus.SERVICE_UNAVAILABLE,
+                "Dịch vụ quản lý sân đang tạm ngắt do lỗi liên tục. Vui lòng thử lại sau!");
+    }
+
+    /** TH9-10 (Kịch bản 5) - Idempotency-Key đã dùng cho yêu cầu khác → 409. */
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
+        return build(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    /**
+     * Lưới an toàn: ràng buộc UNIQUE của CSDL bị vi phạm mà tầng nghiệp vụ chưa xử lý
+     * → 409 sạch sẽ, không trả 500 trần và không lộ câu SQL ra ngoài.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Vi phạm ràng buộc dữ liệu: {}", ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "Dữ liệu bị trùng hoặc xung đột với yêu cầu trước đó");
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
