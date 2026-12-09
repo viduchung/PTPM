@@ -75,10 +75,15 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
-                        // 3. Endpoint theo dõi sức khỏe: phải công khai để Docker healthcheck
-                        //    và Eureka Server kiểm tra được khi chưa có token. Chỉ mở health và
-                        //    info; các endpoint Actuator khác không được expose trong properties.
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info").permitAll()
+                        // 3. Endpoint theo dõi sức khỏe & giám sát: phải công khai để Docker
+                        //    healthcheck, Eureka Server và công cụ giám sát truy vấn được khi
+                        //    chưa có token. Chỉ mở health, info, metrics (đã khóa env/beans/
+                        //    heapdump trong application.properties nên không rò rỉ bí mật).
+                        .requestMatchers(
+                                "/actuator/health", "/actuator/health/**",
+                                "/actuator/info",
+                                "/actuator/metrics", "/actuator/metrics/**"
+                        ).permitAll()
 
                         // 4. Danh sách toàn bộ người dùng: chỉ Quản trị viên
                         .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("admin")
