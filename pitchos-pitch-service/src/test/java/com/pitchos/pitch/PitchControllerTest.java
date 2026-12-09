@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -198,5 +199,106 @@ public class PitchControllerTest {
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status", is("UP")));
+    }
+
+    @Test
+    @DisplayName("TC-NEG-PITCH-01: POST /api/v1/pitches thiếu name và pricePerHour = 0 -> 400 Bad Request")
+    void testCreatePitch_ZeroPriceAndNullName_BadRequest() throws Exception {
+        CreatePitchRequest invalidReq = new CreatePitchRequest(
+                null,
+                PitchType.san_5,
+                BigDecimal.ZERO,
+                "Số 12 Chùa Bộc, Hà Nội",
+                null, null
+        );
+
+        mockMvc.perform(post("/api/v1/pitches")
+                        .header("Authorization", "Bearer " + getChusanToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(invalidReq)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status", is(400)))
+                .andExpect(jsonPath("$.errors.name", notNullValue()))
+                .andExpect(jsonPath("$.errors.pricePerHour", notNullValue()));
+    }
+
+    @Test
+    @DisplayName("TC-NEG-PITCH-02: PATCH /api/v1/pitches/1/status dùng token role user -> 403 Forbidden")
+    void testUpdatePitchStatus_UserRole_Forbidden() throws Exception {
+        UpdatePitchStatusRequest req = new UpdatePitchStatusRequest(PitchStatus.bao_tri);
+
+        mockMvc.perform(patch("/api/v1/pitches/1/status")
+                        .header("Authorization", "Bearer " + getUserToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status", is(403)))
+                .andExpect(jsonPath("$.error", is("Forbidden")));
+    }
+
+    @Test
+    @DisplayName("TC-BIZ-PITCH-01: Cập nhật trạng thái bao_tri rồi GET lại sân -> trả đúng status = bao_tri")
+    void testUpdatePitchStatus_ThenGetPitch_ReflectsBaoTri() throws Exception {
+        UpdatePitchStatusRequest req = new UpdatePitchStatusRequest(PitchStatus.bao_tri);
+
+        mockMvc.perform(patch("/api/v1/pitches/1/status")
+                        .header("Authorization", "Bearer " + getChusanToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("bao_tri")));
+
+        mockMvc.perform(get("/api/v1/pitches/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(1)))
+                .andExpect(jsonPath("$.status", is("bao_tri")));
+    }
+
+    @Test
+    @DisplayName("TC-OBS-PITCH-01: Truyền X-Correlation-ID -> response trả lại đúng cid; thiếu header -> tự sinh UUID")
+    void testCorrelationIdHeader_EchoedAndGenerated() throws Exception {
+        mockMvc.perform(get("/api/v1/pitches/1")
+                        .header("X-Correlation-ID", "test-cid-123"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Correlation-ID", "test-cid-123"));
+
+        mockMvc.perform(get("/api/v1/pitches/1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Correlation-ID", not(emptyOrNullString())));
+    }
+
+    @Test
+    @DisplayName("TC-OBS-PITCH-02: Actuator tách liveness/readiness, mở metrics và khóa /actuator/env")
+    void testActuatorProbesAndSecurity() throws Exception {
+        mockMvc.perform(get("/actuator/health/liveness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("UP")));
+
+        mockMvc.perform(get("/actuator/health/readiness"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("UP")));
+
+        mockMvc.perform(get("/actuator/metrics/http.server.requests"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name", is("http.server.requests")));
+
+        mockMvc.perform(get("/actuator/env"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/actuator/env")
+                        .header("Authorization", "Bearer " + getChusanToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @DisplayName("TC-INT-PITCH-DELAY-OFF: Mặc định test.delay.enabled=false -> GET /api/v1/pitches/1 phản hồi nhanh")
+    void testGetPitchById_DefaultNoDelay_FastResponse() throws Exception {
+        long start = System.currentTimeMillis();
+        mockMvc.perform(get("/api/v1/pitches/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(1)));
+        long elapsedMs = System.currentTimeMillis() - start;
+
+        assertTrue(elapsedMs < 1000, "Phản hồi mặc định phải nhanh (< 1000ms), thực tế: " + elapsedMs + "ms");
     }
 }

@@ -26,6 +26,12 @@ public class PitchService {
     @Value("${INSTANCE_ID:${pitchos.instance-id:pitch-default}}")
     private String instanceId;
 
+    @Value("${pitchos.test.delay.enabled:false}")
+    private boolean testDelayEnabled;
+
+    @Value("${pitchos.test.delay.ms:0}")
+    private long testDelayMs;
+
     public PitchService(PitchRepository pitchRepository) {
         this.pitchRepository = pitchRepository;
     }
@@ -59,9 +65,29 @@ public class PitchService {
     @Transactional(readOnly = true)
     public PitchResponse getPitchById(Long id) {
         log.info("[{}] Tra cứu chi tiết sân bóng ID: {}", instanceId, id);
+        simulateTestDelayIfEnabled(id);
         Pitch pitch = pitchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sân bóng với mã ID: " + id));
         return PitchResponse.fromEntity(pitch);
+    }
+
+    /**
+     * Mô phỏng Provider phản hồi chậm CHỈ DÀNH CHO KIỂM THỬ Kịch bản 4 (TH9–10).
+     * Mặc định luôn tắt (pitchos.test.delay.enabled=false, pitchos.test.delay.ms=0).
+     */
+    private void simulateTestDelayIfEnabled(Long pitchId) {
+        if (!testDelayEnabled || testDelayMs <= 0) {
+            return;
+        }
+        log.warn("[TEST-ONLY DELAY] Simulating slow provider on instance={} delay={}ms for pitchId={}",
+                instanceId, testDelayMs, pitchId);
+        try {
+            Thread.sleep(testDelayMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.warn("[TEST-ONLY DELAY] Interrupted during simulated delay on instance={} pitchId={}",
+                    instanceId, pitchId);
+        }
     }
 
     /**
