@@ -57,6 +57,18 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- TH9-10 (NV4): Circuit Breaker Resilience4j cho loi goi doc san PitchGateway.getPitchById.
+             resilience4j-spring-boot3 doc cau hinh resilience4j.* trong application.properties;
+             can AOP de annotation @CircuitBreaker co hieu luc. -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
         <!-- MySQL Connector -->
         <dependency>
             <groupId>com.mysql</groupId>
@@ -104,6 +116,14 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- TH9-10: WireMock dung Provider gia qua HTTP that de kiem chung
+             Feign gui X-Correlation-ID, timeout khi Provider cham, 404 khong retry -->
+        <dependency>
+            <groupId>org.wiremock</groupId>
+            <artifactId>wiremock-standalone</artifactId>
+            <version>3.13.1</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

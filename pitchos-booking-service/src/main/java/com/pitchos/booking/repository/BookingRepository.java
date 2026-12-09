@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
@@ -20,6 +21,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByStatus(BookingStatus status);
 
     List<Booking> findByUserIdOrderByCreatedAtDesc(Long userId);
+
+    /** TH9-10 (Kịch bản 5) - Tra đơn đã tạo bằng Idempotency-Key để trả lại thay vì tạo trùng. */
+    Optional<Booking> findByIdempotencyKey(String idempotencyKey);
 
     /**
      * THUẬT TOÁN KIỂM TRA TRÙNG LỊCH THI ĐẤU (HÙNG PHỤ TRÁCH - CÂU 2 Ý 3)

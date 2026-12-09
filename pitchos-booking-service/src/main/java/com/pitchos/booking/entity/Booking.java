@@ -48,6 +48,14 @@ public class Booking {
     @Builder.Default
     private BookingStatus status = BookingStatus.cho_duyet;
 
+    /**
+     * TH9-10 (Kịch bản 5) - Giá trị header Idempotency-Key của request tạo đơn.
+     * NULL khi client không gửi header. UNIQUE ở tầng CSDL (uq_booking_idempotency_key):
+     * 2 request cùng khóa đến đồng thời thì chỉ 1 bản ghi được lưu.
+     */
+    @Column(name = "idempotency_key", length = 100, unique = true)
+    private String idempotencyKey;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
