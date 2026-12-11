@@ -178,7 +178,7 @@ Chủ sân (JWT role=chusan) ──PUT /api/v1/bookings/{id}/approve | /reject�
 | Input Data | `GET /api/v1/pitches/1` |
 | Steps | Gọi GET → đọc body |
 | Expected | 200 OK; có `price`, `status=hoat_dong` |
-| Actual | (điền khi chạy tích hợp) · HTTP Status | 200 · Execution Status | (Pha 3) |
+| Actual | 200 OK, trả đúng thông tin sân · HTTP Status | 200 · Execution Status | **PASS** (PitchControllerTest Ca 2) |
 | Evidence | Postman + `mvn test` Pitch |
 | Analysis | — · Improvement | — |
 
@@ -191,7 +191,7 @@ Chủ sân (JWT role=chusan) ──PUT /api/v1/bookings/{id}/approve | /reject�
 | Input Data | `{pitchId:1, startTime, endTime}` + Bearer JWT |
 | Steps | POST bookings → đọc body + query DB |
 | Expected | 201 Created; `status=cho_duyet`; 1 bản ghi trong `bookings` |
-| Actual | (điền khi chạy tích hợp) · HTTP Status | 201 · Execution Status | (Pha 3) |
+| Actual | 201 Created, đơn cho_duyet, tổng tiền đúng · HTTP Status | 201 · Execution Status | **PASS** (IntegrationErrorHandlingTest IT01) |
 | Evidence | Postman + query DB · Analysis | — · Improvement | — |
 
 ### 8.2 Business Testing (≥ 5)
@@ -220,21 +220,21 @@ Chủ sân (JWT role=chusan) ──PUT /api/v1/bookings/{id}/approve | /reject�
 |---|---|
 | Type | Business · Objective | `totalPrice = price × số giờ` |
 | Input | price=200000, 2 giờ · Expected | totalPrice=400000 |
-| Actual | (Pha 3) · Status | (Pha 3) · Evidence | Postman + DB · Analysis/Improvement | — |
+| Actual | totalPrice = số giờ × đơn giá Provider · Status | **PASS** · Evidence | IntegrationErrorHandlingTest IT01 |
 
 **TC-BIZ-04 — Chuyển trạng thái đơn `cho_duyet`→`da_duyet`/`tu_choi`** (Booking — Nhật)
 | Trường | Nội dung |
 |---|---|
 | Type | Business · Objective | Chỉ `chusan`/`admin` duyệt; trạng thái đổi đúng |
 | Input | PUT approve/reject · Expected | 200 + status mới; user thường → 403 |
-| Actual | (Pha 3) · Status | (Pha 3) · Evidence | Postman + DB |
+| Actual | Chưa có kết quả · Status | ⏳ **CHƯA CHẠY** · Evidence | Chưa có test tự động cho duyệt/từ chối; cần Postman Pha 3 |
 
 **TC-BIZ-05 — Chặn đặt trùng khung giờ** (Booking — Nhật)
 | Trường | Nội dung |
 |---|---|
 | Type | Business · Objective | Không cho 2 đơn trùng sân + khung giờ |
 | Input | 2 request cùng pitchId + khung giờ · Expected | Request 2 bị từ chối (409/400), DB chỉ 1 bản ghi |
-| Actual | (Pha 3) · Status | (Pha 3) · Evidence | Postman + query DB |
+| Actual | Lần 2 bị chặn trùng lịch 400, DB 1 bản ghi · Status | **PASS** · Evidence | IntegrationErrorHandlingTest IT06 + TC-BIZ-IDEM-06 |
 
 ### 8.3 Integration Testing (≥ 5)
 
@@ -244,23 +244,23 @@ Chủ sân (JWT role=chusan) ──PUT /api/v1/bookings/{id}/approve | /reject�
 | Type | Integration · Objective | Booking gọi Pitch qua Feign, tạo đơn thành công |
 | Preconditions | Cả Booking + Pitch UP · Input | POST bookings pitchId=1 |
 | Expected | 201; có `X-Correlation-ID` ở log cả 2 service; 1 bản ghi `cho_duyet` |
-| Actual | (Pha 3) · HTTP | 201 · Status | (Pha 3) · Evidence | log cid 2 container + DB |
+| Actual | 201, cid xuyên suốt Booking→Pitch · HTTP | 201 · Status | **PASS** · Evidence | IT01 + PitchProviderWireMockTest TC-INT-CID |
 
 **TC-INT-02 — Sân không tồn tại → 404 ánh xạ đúng**
 | Type | Integration · Objective | Pitch trả 404 → Booking ánh xạ 404, DB sạch |
-| Input | pitchId=9999 · Expected | 404; không sinh bản ghi · Actual/Status | (Pha 3) |
+| Input | pitchId=9999 · Expected | 404; không sinh bản ghi · Actual/Status | **PASS** (IT02 + TC-INT-404, gọi Provider đúng 1 lần) |
 
 **TC-INT-03 — Sân bảo trì → 400**
 | Type | Integration · Objective | Sân `bao_tri` → từ chối 400, DB sạch |
-| Input | pitchId của sân bao_tri · Expected | 400; không sinh bản ghi · Status | (Pha 3) |
+| Input | pitchId của sân bao_tri · Expected | 400; không sinh bản ghi · Status | **PASS** (IT03c) |
 
 **TC-INT-04 — Giá sân âm/null → 502**
 | Type | Integration · Objective | Provider trả giá không hợp lệ → 502 Bad Gateway |
-| Input | pitch price ≤ 0 (WireMock) · Expected | 502; DB sạch · Status | (Pha 3) |
+| Input | pitch price ≤ 0 (WireMock) · Expected | 502; DB sạch · Status | **PASS** (IT03a/IT03b + TC-INT-502) |
 
 **TC-INT-05 — Truyền `X-Correlation-ID` qua Feign**
 | Type | Integration · Objective | cid do Booking sinh được Feign chuyển sang Pitch |
-| Input | POST bookings kèm/không kèm header cid · Expected | Log 2 container cùng `cid=...` · Status | (Pha 3) |
+| Input | POST bookings kèm/không kèm header cid · Expected | Log 2 container cùng cid · Status | **PASS** ở mức test (TC-INT-CID + CorrelationIdFeignInterceptorTest); log 2 container chờ Pha 3 |
 
 ### 8.4 Negative Testing (≥ 3)
 
@@ -289,23 +289,23 @@ Chủ sân (JWT role=chusan) ──PUT /api/v1/bookings/{id}/approve | /reject�
 
 **TC-FAIL-01 — Dừng cả 2 instance Pitch → 503**
 | Type | Failure · Objective | Provider không khả dụng → Booking trả 503, không treo, DB sạch |
-| Input | docker stop pitch×2 → POST bookings · Expected | 503 Service Unavailable; `bookings` không tăng · Status | (Pha 3) |
+| Input | docker stop pitch×2 → POST bookings · Expected | 503 Service Unavailable; bookings không tăng · Status | **PASS** ở mức test (IT04 + TC-INT-RETRY-04); bằng chứng container chờ Pha 3 |
 
 **TC-FAIL-02 — Provider chậm 5s > timeout 3s → cắt timeout**
 | Type | Failure · Objective | Bật delay test-only 5000ms → Booking cắt timeout sạch |
-| Input | `PITCH_TEST_DELAY_MS=5000` · Expected | 504/503 theo ánh xạ; không sinh đơn rác · Status | (Pha 3, Linh) |
+| Input | PITCH_TEST_DELAY_MS=5000 · Expected | 503 sau ~3s, không retry, không sinh đơn rác · Status | **PASS** (PitchProviderWireMockTest TC-INT-DELAY + IT05 + PitchDelayTest) |
 
 ### 8.6 Recovery Testing (≥ 1) — Chủ trì Hùng
 
 **TC-REC-01 — Phục hồi sau sự cố**
 | Type | Recovery · Objective | Bật lại Pitch & MySQL → readiness UP → đặt sân thật thành công |
-| Input | start pitch + mysql-pitch → chờ readiness UP → POST bookings · Expected | `/actuator/health/readiness`=UP; 201; 1 bản ghi hợp lệ · Status | (Pha 3) |
+| Input | start pitch + mysql-pitch → chờ readiness UP → POST bookings · Expected | readiness=UP; 201; 1 bản ghi hợp lệ · Status | ⏳ **CHƯA CHẠY** (cần Docker — 05_FAILURE_RECOVERY_HUNG.md) |
 
 ### 8.7 Monitoring / Tracing (khuyến nghị ≥ 3)
 
 **TC-OBS-01 — Liveness ≠ Readiness khi mất DB**
 | Type | Monitoring · Objective | Dừng MySQL → `liveness`=UP nhưng `readiness`=DOWN |
-| Expected | `/actuator/health/liveness`=200 UP; `/readiness`=503 DOWN · Status | (Pha 3, Hùng) |
+| Expected | liveness=200 UP; readiness=503 DOWN · Status | ⏳ **CHƯA CHẠY** (cần Docker — 03_MONITORING_HUNG.md) |
 
 **TC-OBS-02 — Metrics được mở có kiểm soát**
 | Type | Monitoring · Objective | `/actuator/metrics/http.server.requests` trả dữ liệu; `/actuator/env` → 404 |
