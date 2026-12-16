@@ -44,6 +44,5 @@ CREATE TABLE bookings (
     UNIQUE KEY uq_booking_idempotency_key (idempotency_key)
 );
 
--- Nạp sẵn 1 đơn đặt mẫu để phục vụ kiểm thử
-INSERT INTO bookings (user_id, pitch_id, start_time, end_time, total_price, status) VALUES
-(3, 1, '2026-10-27 18:00:00', '2026-10-27 19:30:00', 450000.00, 'cho_duyet');
+-- Không nạp đơn đặt mẫu: dữ liệu sân demo đã được thay bằng 148 sân thật,
+-- nên đơn mẫu cũ (trỏ pitch_id = 1) không còn ý nghĩa. Đơn sẽ do người dùng tạo từ ứng dụng.
