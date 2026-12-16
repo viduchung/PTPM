@@ -4,6 +4,9 @@
 -- Phụ trách: HÙNG (Database Administrator)
 -- ====================================================================
 
+-- Ép charset client về UTF-8 khi nạp seed (tránh double-encode tiếng Việt)
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS pitchos_pitch_db
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
