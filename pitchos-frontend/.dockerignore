@@ -1,0 +1,22 @@
+# Khong gui nhung thu nang / khong can vao build context cua Docker.
+# node_modules se duoc cai lai trong image bang "npm ci" tu package-lock.json.
+node_modules
+.next
+out
+build
+coverage
+
+# Bien moi truong cua may ca nhan: KHONG dua vao image.
+# URL API duoc truyen vao luc build bang --build-arg (xem Dockerfile).
+.env
+.env.*
+!.env.local.example
+
+# Linh tinh
+.git
+.gitignore
+npm-debug.log*
+yarn-error.log*
+*.tsbuildinfo
+.DS_Store
+.vercel

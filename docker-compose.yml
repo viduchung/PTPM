@@ -2,7 +2,8 @@
 # PITCHOS - HỆ THỐNG ĐẶT SÂN BÓNG TRỰC TUYẾN (SOA / MICROSERVICES 2026)
 # ĐIỀU PHỐI CONTAINER TOÀN HỆ THỐNG BẰNG DOCKER COMPOSE (TX2 - HÙNG & LINH)
 #
-# Kiến trúc triển khai 8 container (4 Java Microservices, 1 Registry, 3 MySQL DB):
+# Kiến trúc triển khai 9 container (4 Java Microservices, 1 Registry, 3 MySQL DB,
+# 1 Frontend Next.js):
 #   1. mysql-auth               : CSDL riêng cho Auth Service (Named Volume: mysql_auth_data)
 #   2. mysql-pitch              : CSDL dùng chung cho 2 instance Pitch (Named Volume: mysql_pitch_data)
 #   3. mysql-booking            : CSDL riêng cho Booking Service (Named Volume: mysql_booking_data)
@@ -11,6 +12,7 @@
 #   6. pitchos-pitch-service-1  : Quản lý sân bóng - Instance 1 (Cổng 8082, INSTANCE_ID=pitch-instance-1)
 #   7. pitchos-pitch-service-2  : Quản lý sân bóng - Instance 2 (Cổng 8084, INSTANCE_ID=pitch-instance-2)
 #   8. pitchos-booking-service  : Đặt sân bóng - Consumer (Cổng 8083)
+#   9. pitchos-frontend         : Giao diện Next.js (Cổng 3000)
 #
 # Toàn bộ giao tiếp qua mạng nội bộ: pitchos-network (tuyệt đối không dùng localhost)
 # ====================================================================
@@ -133,6 +135,7 @@ services:
       MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-123456}
       AUTH_DB_NAME: ${AUTH_DB_NAME:-pitchos_user_db}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:4200,http://127.0.0.1:5173}
       EUREKA_URL: http://pitchos-service-registry:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
@@ -163,6 +166,7 @@ services:
       SERVER_PORT: 8082
       PITCH_SERVICE_PORT: 8082
       INSTANCE_ID: pitch-instance-1
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:4200,http://127.0.0.1:5173}
       MYSQL_HOST: mysql-pitch
       MYSQL_PORT: 3306
       MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
@@ -201,6 +205,7 @@ services:
       SERVER_PORT: 8084
       PITCH_SERVICE_PORT: 8084
       INSTANCE_ID: pitch-instance-2
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:4200,http://127.0.0.1:5173}
       MYSQL_HOST: mysql-pitch
       MYSQL_PORT: 3306
       MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
@@ -244,6 +249,7 @@ services:
       MYSQL_USERNAME: ${MYSQL_USERNAME:-root}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-123456}
       BOOKING_DB_NAME: ${BOOKING_DB_NAME:-pitchos_booking_db}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173,http://localhost:4200,http://127.0.0.1:5173}
       EUREKA_URL: http://pitchos-service-registry:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
     depends_on:
@@ -259,6 +265,40 @@ services:
       timeout: 5s
       retries: 5
       start_period: 40s
+    networks:
+      - pitchos-network
+
+  # ==================================================================
+  # TẦNG 4: GIAO DIỆN NGƯỜI DÙNG (NEXT.JS FRONTEND)
+  # ==================================================================
+
+  # 4.1. Frontend Next.js (Cổng 3000)
+  # LƯU Ý QUAN TRỌNG VỀ 3 URL API DƯỚI ĐÂY:
+  # Frontend gọi API trực tiếp từ TRÌNH DUYỆT của người dùng, nên các URL này
+  # phải là địa chỉ CÔNG KHAI mà máy người dùng truy cập được — tuyệt đối
+  # không dùng tên service nội bộ (http://pitchos-auth-service:8081), vì
+  # trình duyệt nằm ngoài mạng pitchos-network.
+  # Next.js nhúng biến NEXT_PUBLIC_* vào bundle ngay LÚC BUILD, nên khi đổi
+  # domain phải build lại: docker compose build pitchos-frontend
+  pitchos-frontend:
+    build:
+      context: ./pitchos-frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_AUTH_API_URL: ${FE_AUTH_API_URL:-http://localhost:8081/api/v1}
+        NEXT_PUBLIC_PITCH_API_URL: ${FE_PITCH_API_URL:-http://localhost:8082/api/v1}
+        NEXT_PUBLIC_BOOKING_API_URL: ${FE_BOOKING_API_URL:-http://localhost:8083/api/v1}
+    container_name: pitchos-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      pitchos-auth-service:
+        condition: service_healthy
+      pitchos-pitch-service-1:
+        condition: service_healthy
+      pitchos-booking-service:
+        condition: service_healthy
     networks:
       - pitchos-network
 
